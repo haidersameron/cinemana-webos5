@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -45,6 +45,33 @@ jobs:
           HBCHANNEL_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
           HBCHANNEL_SOURCE_URL: https://github.com/${{ github.repository }}
         run: python3 scripts/build-hbchannel-repo.py _site
+
+      - name: Publish GitHub Release for new version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          VER=$(python3 -c "import json; print(json.load(open('appinfo.json'))['version'])")
+          APP_ID=$(python3 -c "import json; print(json.load(open('appinfo.json'))['id'])")
+          TAG="v${VER}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; skipping release creation."
+          else
+            SHA=$(sha256sum "_site/${APP_ID}_${VER}_all.ipk" | awk '{print $1}')
+            printf '%s\n' \
+              "Automated release for **Cinemana TV ${TAG}** (LG webOS 5.6 / Chromium 68)." \
+              "" \
+              "- **Homebrew Channel Repo URL:** \`${PAGES_URL}/apps.json\`" \
+              "- **IPK SHA-256:** \`${SHA}\`" \
+              > /tmp/release-notes.md
+            gh release create "$TAG" \
+              "_site/${APP_ID}_${VER}_all.ipk" \
+              "_site/${APP_ID}.manifest.json" \
+              --target "${{ github.sha }}" \
+              --title "Cinemana TV ${TAG}" \
+              --notes-file /tmp/release-notes.md \
+              --latest
+          fi
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
