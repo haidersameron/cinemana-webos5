@@ -6,36 +6,81 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      app_id: ${{ steps.meta.outputs.app_id }}
+      tag: ${{ steps.meta.outputs.tag }}
+      release_exists: ${{ steps.check_release.outputs.exists }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Validate syntax, Chromium 68 rules, and unit tests
+        run: |
+          python3 -m json.tool appinfo.json > /dev/null
+          for f in js/*.js webOSTVjs/*.js; do node --check "$f"; done
+          node scripts/test-core.js
+
+      - name: Read app metadata
+        id: meta
+        run: |
+          VER=$(python3 -c "import json; print(json.load(open('appinfo.json'))['version'])")
+          APP_ID=$(python3 -c "import json; print(json.load(open('appinfo.json'))['id'])")
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "app_id=${APP_ID}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Check if release tag already exists
+        id: check_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists. Skipping rebuild and Pages overwrite to keep IPK SHA-256 immutable."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    needs: validate
+    if: needs.validate.outputs.release_exists == 'false'
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
 
-      - name: Install webOS CLI (ares-package)
-        run: npm install -g @webos-tools/cli
-
-      - name: Validate syntax and appinfo.json
-        run: |
-          python3 -m json.tool appinfo.json > /dev/null
-          for f in js/*.js webOSTVjs/*.js; do node --check "$f"; done
+      - name: Install pinned webOS CLI (ares-package)
+        run: npm install -g @webos-tools/cli@3.2.6
 
       - name: Build IPK package
         run: bash scripts/build-ipk.sh
@@ -46,41 +91,37 @@ jobs:
           HBCHANNEL_SOURCE_URL: https://github.com/${{ github.repository }}
         run: python3 scripts/build-hbchannel-repo.py _site
 
-      - name: Publish GitHub Release for new version
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
-        run: |
-          VER=$(python3 -c "import json; print(json.load(open('appinfo.json'))['version'])")
-          APP_ID=$(python3 -c "import json; print(json.load(open('appinfo.json'))['id'])")
-          TAG="v${VER}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists; skipping release creation."
-          else
-            SHA=$(sha256sum "_site/${APP_ID}_${VER}_all.ipk" | awk '{print $1}')
-            printf '%s\n' \
-              "Automated release for **Cinemana TV ${TAG}** (LG webOS 5.6 / Chromium 68)." \
-              "" \
-              "- **Homebrew Channel Repo URL:** \`${PAGES_URL}/apps.json\`" \
-              "- **IPK SHA-256:** \`${SHA}\`" \
-              > /tmp/release-notes.md
-            gh release create "$TAG" \
-              "_site/${APP_ID}_${VER}_all.ipk" \
-              "_site/${APP_ID}.manifest.json" \
-              --target "${{ github.sha }}" \
-              --title "Cinemana TV ${TAG}" \
-              --notes-file /tmp/release-notes.md \
-              --latest
-          fi
-
       - name: Setup GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: "_site"
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VER: ${{ needs.validate.outputs.version }}
+          APP_ID: ${{ needs.validate.outputs.app_id }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          SHA=$(sha256sum "_site/${APP_ID}_${VER}_all.ipk" | awk '{print $1}')
+          printf '%s\n' \
+            "Automated release for **Cinemana TV ${TAG}** (LG webOS 5.6 / Chromium 68)." \
+            "" \
+            "- **Homebrew Channel Repo URL:** \`${PAGES_URL}/apps.json\`" \
+            "- **IPK SHA-256:** \`${SHA}\`" \
+            > /tmp/release-notes.md
+          gh release create "$TAG" \
+            "_site/${APP_ID}_${VER}_all.ipk" \
+            "_site/${APP_ID}.manifest.json" \
+            --target "${{ github.sha }}" \
+            --title "Cinemana TV ${TAG}" \
+            --notes-file /tmp/release-notes.md \
+            --latest

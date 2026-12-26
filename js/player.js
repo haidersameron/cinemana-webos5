@@ -593,6 +593,10 @@
       return;
     }
 
+    function isDocumentHidden() {
+      return Boolean(document.hidden || document.webkitHidden);
+    }
+
     if (typeof activeStreamCleanup === 'function') {
       activeStreamCleanup();
       activeStreamCleanup = null;
@@ -606,6 +610,14 @@
     var resLabel = file.resolution || 'HD';
     if (dom.lblQuality) dom.lblQuality.textContent = I18n.t('player.quality');
     if (dom.badgeQuality) dom.badgeQuality.textContent = resLabel;
+
+    if (isDocumentHidden()) {
+      state.needsReloadOnResume = true;
+      showSpinner(false);
+      updatePlayPauseIcon();
+      showOSD(false);
+      return;
+    }
 
     showSpinner(true);
 
@@ -621,15 +633,22 @@
       }
       if (!playTriggered) {
         playTriggered = true;
-        var playPromise = dom.video.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(function () {
-            if (!state.open || seqSnap !== state.loadSeq) return;
-            clearStartupTimer();
-            showSpinner(false);
-            updatePlayPauseIcon();
-            showOSD(false);
-          });
+        if (isDocumentHidden()) {
+          clearStartupTimer();
+          showSpinner(false);
+          updatePlayPauseIcon();
+          showOSD(false);
+        } else {
+          var playPromise = dom.video.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(function () {
+              if (!state.open || seqSnap !== state.loadSeq) return;
+              clearStartupTimer();
+              showSpinner(false);
+              updatePlayPauseIcon();
+              showOSD(false);
+            });
+          }
         }
       }
       updatePlayPauseIcon();
@@ -1544,7 +1563,7 @@
       stopSubTimer();
       state.stablePlayStart = 0;
       saveCurrentProgress();
-      if (!state.files.length || !dom.video.getAttribute('src')) {
+      if (!state.files.length || !dom.video.getAttribute('src') || dom.video.readyState === 0) {
         state.needsReloadOnResume = true;
       }
       if (!dom.video.paused) {
@@ -1558,7 +1577,20 @@
       if (!state.open) return;
       if (state.needsReloadOnResume && state.item) {
         state.needsReloadOnResume = false;
-        loadMediaItem(state.item, state.episodes, state.currentEpisodeIndex, true);
+        var hasReadyFreshStream = Boolean(
+          dom.video &&
+          dom.video.getAttribute('src') &&
+          dom.video.readyState >= 1 &&
+          state.files.length &&
+          !Utils.areStreamsExpiring(state.files, 120)
+        );
+        if (hasReadyFreshStream) {
+          showSpinner(false);
+          updatePlayPauseIcon();
+          showOSD(false);
+        } else {
+          loadMediaItem(state.item, state.episodes, state.currentEpisodeIndex, true);
+        }
       }
     },
 

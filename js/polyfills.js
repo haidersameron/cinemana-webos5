@@ -28,6 +28,20 @@
         .replace(/'/g, '&#39;');
     },
 
+    /* Escape CSS url('...') delimiters & block active URL schemes without double-encoding %XX */
+    escapeCssUrl: function (url) {
+      if (url === null || typeof url === 'undefined') return '';
+      var s = String(url).trim();
+      if (!s) return '';
+      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s) && !/^https?:\/\//i.test(s)) {
+        return '';
+      }
+      return s.replace(/[\r\n\t '"()\\]/g, function (ch) {
+        var hex = ch.charCodeAt(0).toString(16).toUpperCase();
+        return '%' + (hex.length < 2 ? '0' + hex : hex);
+      });
+    },
+
     formatTime: function (seconds) {
       var s = Math.floor(Number(seconds) || 0);
       if (s < 0) s = 0;
