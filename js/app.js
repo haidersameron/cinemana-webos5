@@ -101,10 +101,7 @@
     backExitArmed: false,
     backExitTimer: null,
     deviceInfo: null,
-    renderSeq: 0,
-    isViewLoading: false,
-    isSearchLoading: false,
-    resumeSearchFn: null
+    renderSeq: 0
   };
 
   var debouncedPrefetch = Utils.debounce(function (videoId, itemHint) {
@@ -476,9 +473,6 @@
   function renderCurrentView() {
     resetLazyObserver();
     appState.renderSeq += 1;
-    appState.isViewLoading = false;
-    appState.isSearchLoading = false;
-    appState.resumeSearchFn = null;
     var seq = appState.renderSeq;
     var container = document.getElementById('view-container');
     if (!container) return;
@@ -522,14 +516,12 @@
   }
 
   function renderHomeView(container, seq) {
-    appState.isViewLoading = true;
     container.innerHTML = '<div class="empty-state">' + Utils.escapeHtml(I18n.t('player.buffering')) + '</div>';
     var lang = I18n.getLang();
     var renderedOnce = false;
 
     function paintHome(banners, groups, isSilentRefresh, hasError) {
       if (seq !== appState.renderSeq) return;
-      appState.isViewLoading = false;
       updateConnectionBadge();
 
       // If this is a silent background SWR refresh, preserve user's exact focus & scroll
@@ -709,7 +701,6 @@
     function fetchBatch(pagesCount, focusFirstNew) {
       if (!groupId || loadingMore || !hasMore) return;
       loadingMore = true;
-      appState.isViewLoading = true;
       loadBtn.textContent = I18n.t('player.buffering');
 
       var startP = nextPage;
@@ -727,7 +718,6 @@
       Promise.allSettled(tasks).then(function (results) {
         if (seq !== appState.renderSeq) return;
         loadingMore = false;
-        appState.isViewLoading = false;
         loadBtn.textContent = I18n.t('actions.loadMore');
 
         var firstNewCard = null;
@@ -832,7 +822,7 @@
     var refreshBtnHtml = '<button id="btn-home-refresh" class="home-refresh-btn focusable" tabindex="-1" aria-label="' + Utils.escapeHtml(I18n.t('actions.refreshAll')) + '" title="' + Utils.escapeHtml(I18n.t('actions.refreshAll')) + '">' + REFRESH_SVG + '</button>';
 
     heroEl.innerHTML =
-      '<div class="featured-bg" style="background-image:url(\'' + Utils.escapeHtml(Utils.escapeCssUrl(getBackdropUrl(item))) + '\')"></div>' +
+      '<div class="featured-bg" style="background-image:url(\'' + Utils.escapeHtml(getBackdropUrl(item)) + '\')"></div>' +
       '<div class="featured-scrim"></div>' +
       '<div class="featured-scrim-bottom"></div>' +
       refreshBtnHtml +
@@ -913,7 +903,6 @@
   /* ---------------- MOVIES & SERIES WITH CTV FILTER & SORT DRAWERS ---------------- */
   function renderBrowseWithFilterSort(container, seq, videoKind, titleText) {
     API.cancelGroup('browse');
-    appState.isViewLoading = true;
     var selectedCat = appState.routeParams.categoryId || 'all';
     var minRating = appState.routeParams.minRating || 0;
     var sortBy = appState.routeParams.sortBy || 'new';
@@ -952,7 +941,6 @@
 
     var onLoaded = function (err, items) {
       if (seq !== appState.renderSeq) return;
-      appState.isViewLoading = false;
       updateConnectionBadge();
       var list = Array.isArray(items) ? items.slice() : [];
       if (minRating > 0) {
@@ -1123,7 +1111,6 @@
   /* ---------------- ANIME & POPULAR ---------------- */
   function renderAnimeView(container, seq) {
     API.cancelGroup('browse');
-    appState.isViewLoading = true;
     var kind = appState.routeParams.animeKind || '2';
     container.innerHTML =
       '<div class="page-top-bar">' +
@@ -1139,7 +1126,6 @@
 
     API.getAnime(kind, 0, function (e, items) {
       if (seq !== appState.renderSeq) return;
-      appState.isViewLoading = false;
       updateConnectionBadge();
       renderGridInto(container.querySelector('#anime-grid'), items || [], null, false, 'an');
     }, { group: 'browse' });
@@ -1147,7 +1133,6 @@
 
   function renderPopularView(container, seq) {
     API.cancelGroup('browse');
-    appState.isViewLoading = true;
     var period = appState.routeParams.period || 'M';
     container.innerHTML =
       '<div class="page-top-bar">' +
@@ -1165,7 +1150,6 @@
 
     API.getPopular(period, 0, function (e, items) {
       if (seq !== appState.renderSeq) return;
-      appState.isViewLoading = false;
       updateConnectionBadge();
       renderGridInto(container.querySelector('#pop-grid'), items || [], null, false, 'pop');
     }, { group: 'browse' });
@@ -1324,7 +1308,6 @@
     loadBtn.onclick = function () {
       if (loadingMore || !activeTrimmed) return;
       loadingMore = true;
-      appState.isSearchLoading = true;
       loadBtn.textContent = I18n.t('player.buffering');
       var mySearchSeq = searchSeq;
       var pageToLoad = nextSearchPage;
@@ -1332,7 +1315,6 @@
       API.searchPage(activeTrimmed, pageToLoad, appState.searchTab, function (err, moreItems) {
         if (seq !== appState.renderSeq || mySearchSeq !== searchSeq) return;
         loadingMore = false;
-        appState.isSearchLoading = false;
         loadBtn.textContent = I18n.t('actions.loadMore');
         var list = Array.isArray(moreItems) ? moreItems : [];
         var prevLen = resGrid.children.length;
@@ -1352,12 +1334,8 @@
       });
     };
 
-    function executeSearch(q) {
+    var runSearch = Utils.debounce(function (q) {
       if (seq !== appState.renderSeq) return;
-      if (document.hidden || document.webkitHidden) {
-        appState.isSearchLoading = true;
-        return;
-      }
       searchSeq += 1;
       var mySearchSeq = searchSeq;
       var trimmed = String(q || '').trim().replace(/\s+/g, ' ');
@@ -1365,7 +1343,6 @@
       searchSeen = {};
       nextSearchPage = 1;
       loadingMore = false;
-      appState.isSearchLoading = true;
       loadWrap.classList.add('hidden');
       fuzzyNote.classList.add('hidden');
 
@@ -1376,7 +1353,6 @@
 
       API.search(trimmed, function (err, items, src, meta) {
         if (seq !== appState.renderSeq || mySearchSeq !== searchSeq) return;
-        appState.isSearchLoading = false;
         updateConnectionBadge();
         var list = Array.isArray(items) ? items : [];
         resGrid.innerHTML = '';
@@ -1396,21 +1372,7 @@
           loadWrap.classList.remove('hidden');
         }
       }, { tab: appState.searchTab });
-    }
-
-    var runSearch = Utils.debounce(executeSearch, 280);
-
-    appState.resumeSearchFn = function () {
-      if (seq !== appState.renderSeq) return;
-      if (loadingMore) {
-        loadingMore = false;
-        appState.isSearchLoading = false;
-        loadBtn.textContent = I18n.t('actions.loadMore');
-        loadBtn.onclick();
-      } else {
-        executeSearch(inputEl.value);
-      }
-    };
+    }, 280);
 
     function setQuery(val) {
       appState.searchQuery = val;
@@ -1518,7 +1480,7 @@
         var descEl = container.querySelector('#detail-desc-p');
         if (descEl) descEl.textContent = I18n.pickDesc(item);
         var bgEl = container.querySelector('#detail-backdrop-bg');
-        if (bgEl) bgEl.style.backgroundImage = "url('" + Utils.escapeCssUrl(getBackdropUrl(item)) + "')";
+        if (bgEl) bgEl.style.backgroundImage = "url('" + getBackdropUrl(item) + "')";
         var metaEl = container.querySelector('#detail-meta-strip');
         if (metaEl) {
           metaEl.innerHTML =
@@ -1537,7 +1499,7 @@
 
       container.innerHTML =
         '<section class="detail-hero-stage">' +
-          '<div id="detail-backdrop-bg" class="detail-backdrop-bg" style="background-image:url(\'' + Utils.escapeHtml(Utils.escapeCssUrl(getBackdropUrl(item))) + '\')"></div>' +
+          '<div id="detail-backdrop-bg" class="detail-backdrop-bg" style="background-image:url(\'' + Utils.escapeHtml(getBackdropUrl(item)) + '\')"></div>' +
           '<div class="detail-backdrop-scrim"></div>' +
           '<div class="detail-backdrop-fade"></div>' +
           '<div class="detail-stage-inner">' +
@@ -1619,10 +1581,8 @@
     paintDetailShell(activeItem, false);
 
     // 2. Parallel Detail Bundle: allVideoInfo + videoSeason + relatedVideos + playback prefetch!
-    appState.isViewLoading = true;
     API.getDetailBundle(params.id, activeItem, function (bundle) {
       if (seq !== appState.renderSeq) return;
-      appState.isViewLoading = false;
       var fullInfo = bundle.info || activeItem;
       if (!fullInfo) {
         container.innerHTML = '<div class="empty-state">' + Utils.escapeHtml(I18n.t('empty.generic')) + '</div>';
@@ -1947,10 +1907,6 @@
             if (typeof Player.resumeFromBackground === 'function') {
               Player.resumeFromBackground();
             }
-          } else if (appState.route === 'search' && appState.isSearchLoading && typeof appState.resumeSearchFn === 'function') {
-            appState.resumeSearchFn();
-          } else if (appState.isViewLoading) {
-            renderCurrentView();
           } else if (appState.route === 'home') {
             startHeroAutoRotate();
           }

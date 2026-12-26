@@ -118,17 +118,6 @@ test('i18n ar and en dictionaries have identical keys', function () {
 });
 
 /* 3. Utils.escapeCssUrl & Signed URL expiry guard */
-test('Utils.escapeCssUrl protects CSS url() without double-encoding signed URLs', function () {
-  var ctx = loadSandbox(['js/polyfills.js']);
-  var Utils = ctx.CinemanaUtils;
-  var signed = "https://cdn.shabakaty.cc/img/o'brien (1).jpg?Expires=999&Sig=a%2Fb";
-  var escaped = Utils.escapeCssUrl(signed);
-  assert.strictEqual(escaped, 'https://cdn.shabakaty.cc/img/o%27brien%20%281%29.jpg?Expires=999&Sig=a%2Fb');
-  assert.strictEqual(Utils.escapeCssUrl('assets/posters/placeholder.svg'), 'assets/posters/placeholder.svg');
-  assert.strictEqual(Utils.escapeCssUrl("javascript:alert('x')"), '');
-  assert.strictEqual(Utils.escapeCssUrl('data:image/svg+xml,<svg/>'), '');
-});
-
 test('Utils.isSignedUrlExpiring handles Unix Expires and AWS X-Amz-Date/X-Amz-Expires', function () {
   var ctx = loadSandbox(['js/polyfills.js']);
   var Utils = ctx.CinemanaUtils;

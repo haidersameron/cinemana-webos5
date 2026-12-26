@@ -1,4 +1,4 @@
-# Cinemana TV for LG webOS 5.6 (v3.1.7)
+# Cinemana TV for LG webOS 5.6 (v3.1.8)
 
 A fast, lightweight 10-foot Smart TV application for **Shabakaty Cinemana**, engineered specifically for **LG webOS 5.6 (Chromium 68 / k6lp)** televisions.
 
@@ -35,7 +35,7 @@ ares-launch --device myTV org.webosbrew.hbchannel -p '{"launchMode":"addReposito
 bash scripts/build-ipk.sh
 
 # Install onto a paired LG TV via ares-cli (or use webOS Dev Manager / Homebrew Channel)
-ares-install --device myTV dist/com.cinemana.webos5_3.1.7_all.ipk
+ares-install --device myTV dist/com.cinemana.webos5_3.1.8_all.ipk
 ares-launch --device myTV com.cinemana.webos5
 ```
 
