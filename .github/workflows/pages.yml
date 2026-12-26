@@ -1,0 +1,59 @@
+name: Deploy Homebrew Channel Repository
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install webOS CLI (ares-package)
+        run: npm install -g @webos-tools/cli
+
+      - name: Validate syntax and appinfo.json
+        run: |
+          python3 -m json.tool appinfo.json > /dev/null
+          for f in js/*.js webOSTVjs/*.js; do node --check "$f"; done
+
+      - name: Build IPK package
+        run: bash scripts/build-ipk.sh
+
+      - name: Generate Homebrew Channel repository feed
+        env:
+          HBCHANNEL_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          HBCHANNEL_SOURCE_URL: https://github.com/${{ github.repository }}
+        run: python3 scripts/build-hbchannel-repo.py _site
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

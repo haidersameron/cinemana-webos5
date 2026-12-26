@@ -13,7 +13,22 @@ A fast, lightweight 10-foot Smart TV application for **Shabakaty Cinemana**, eng
   - Skip Intro, Up Next countdown aligned with episode end, and automatic next-episode queuing in Continue Watching.
 - **10-Foot Remote & Magic Remote Navigation**: Full 5-way D-Pad spatial navigation, LG Back (`461`) & hardware media transport keys, native webOS system keyboard for typo-tolerant search, and exact focus/scroll restoration.
 
-## Building & Installing on LG webOS 5
+## Installing & Updating via Homebrew Channel (Recommended)
+
+1. Open **Homebrew Channel** on your LG webOS TV.
+2. Go to **Settings → Add repository**.
+3. Enter this repository URL:
+   ```text
+   https://haidersameron.github.io/cinemana-webos5/apps.json
+   ```
+4. Return to the main list, select **Cinemana TV**, and click **Install** (or **Update** whenever a new version is pushed to `main`).
+
+*(Tip: From a PC with `ares-cli`, you can pre-fill the URL on your TV without typing it on the remote:)*
+```bash
+ares-launch --device myTV org.webosbrew.hbchannel -p '{"launchMode":"addRepository","url":"https://haidersameron.github.io/cinemana-webos5/apps.json"}'
+```
+
+## Building & Installing Manually
 
 ```bash
 # Build unminified IPK package into dist/
