@@ -1,0 +1,21 @@
+{
+  "id": "com.cinemana.webos5",
+  "version": "3.1.6",
+  "vendor": "Cinemana TV",
+  "type": "web",
+  "main": "index.html",
+  "title": "Cinemana TV",
+  "appDescription": "Premium cinematic Cinemana TV app for LG webOS 5.6 (k6lp) with Android-parity speed, SWR caching, and RTL Arabic subtitles",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "splashBackground": "splash.png",
+  "iconColor": "#090A0D",
+  "bgColor": "#090A0D",
+  "resolution": "1920x1080",
+  "uiRevision": 2,
+  "supportQuickStart": true,
+  "disableBackHistoryAPI": true,
+  "handlesRelaunch": true,
+  "transparent": false,
+  "requiredACG": []
+}

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Cinemana TV — Fast, lightweight Smart TV app for LG webOS 5" />
+  <title>سينمانا TV — webOS 5</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="preconnect" href="https://cinemana.shabakaty.cc" crossorigin />
+  <link rel="dns-prefetch" href="https://cinemana.shabakaty.cc" />
+  <link rel="preconnect" href="https://cnth2.shabakaty.cc" crossorigin />
+  <link rel="dns-prefetch" href="https://cnth2.shabakaty.cc" />
+  <link rel="preconnect" href="https://cndw2.shabakaty.cc" crossorigin />
+  <link rel="dns-prefetch" href="https://cndw2.shabakaty.cc" />
+  <link rel="preconnect" href="https://cdn.shabakaty.cc" crossorigin />
+  <link rel="dns-prefetch" href="https://cdn.shabakaty.cc" />
+  <link rel="preconnect" href="https://thumbnail.shabakaty.cc" crossorigin />
+  <link rel="dns-prefetch" href="https://thumbnail.shabakaty.cc" />
+  <link rel="stylesheet" href="css/ctv.css" />
+</head>
+<body class="arabic lang-ar">
+  <div id="tv-viewport" class="tv-viewport">
+    <div id="tv-stage" class="tv-stage">
+
+      <!-- Cinemana CTV Collapsible Sidebar (#sidebar: 100px -> 310px) -->
+      <aside id="tv-sidebar" class="ctv-sidebar" aria-label="Navigation">
+        <div class="sidebar-header">
+          <img src="assets/icons/cinamana.svg" alt="Cinemana" class="brand-logo" />
+          <div class="brand-meta">
+            <span id="brand-name" class="brand-name">سينمانا</span>
+            <span id="conn-pill" class="conn-pill is-demo">معاينة</span>
+          </div>
+        </div>
+        <nav id="sidebar-nav" class="sidebar-nav" role="navigation"></nav>
+      </aside>
+
+      <!-- Main CTV Content Container -->
+      <main id="tv-main" class="ctv-main" role="main">
+        <div id="view-container" class="ctv-content"></div>
+      </main>
+
+      <!-- Slide-Out Filter / Sort Side Drawer (CTV #filterBar / #sortBar) -->
+      <aside id="side-drawer" class="ctv-drawer hidden" aria-label="Filter and Sort"></aside>
+
+      <!-- Fullscreen Native HTML5 Video Player (Modern 4K Smart TV UI) -->
+      <section id="player-overlay" class="player-overlay hidden" aria-label="Video Player">
+        <video id="tv-video" class="tv-video" playsinline preload="auto"></video>
+
+        <!-- Fixed Multi-Format RTL/BiDi Subtitle Stage -->
+        <div id="subtitle-stage" class="subtitle-stage size-3 style-box" aria-live="polite"></div>
+
+        <!-- Buffering Spinner -->
+        <div id="player-spinner" class="player-spinner hidden">
+          <div class="spinner-ring"></div>
+          <div id="player-spinner-text" class="spinner-text">جاري التحميل...</div>
+        </div>
+
+        <!-- Floating Skip Intro / Skip Scene Pill -->
+        <button id="btn-skip-intro" class="ctv-skip-btn focusable hidden" tabindex="-1">
+          <svg class="skip-svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 5v14l9-7-9-7zm10 0v14l7-5.5V19h2V5h-2v5.5L14 5z"/></svg>
+          <span id="skip-intro-label">تخطي المقدمة</span>
+        </button>
+
+        <!-- Up Next Series Card -->
+        <div id="upnext-card" class="upnext-card hidden">
+          <div id="upnext-countdown" class="upnext-label"></div>
+          <div id="upnext-title" class="upnext-title"></div>
+          <div class="upnext-actions">
+            <button id="btn-upnext-play" class="ctv-btn-red focusable" tabindex="-1">تشغيل الآن</button>
+            <button id="btn-upnext-cancel" class="ctv-btn-outline focusable" tabindex="-1">إلغاء</button>
+          </div>
+        </div>
+
+        <!-- Modern 4K TV Player Controls Overlay -->
+        <div id="player-osd" class="player-osd">
+          <!-- Minimal Top Overlay Bar -->
+          <div class="osd-top">
+            <button id="btn-player-back" class="osd-back-btn focusable" tabindex="-1" aria-label="Back">
+              <svg class="osd-back-svg" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+            </button>
+            <div class="osd-title-block">
+              <h2 id="player-title" class="osd-title"></h2>
+              <span id="player-subtitle-meta" class="osd-ep-meta hidden"></span>
+            </div>
+          </div>
+
+          <!-- Bottom 2-Row Control Dock -->
+          <div class="osd-bottom">
+            <!-- Row 1: Full-Width Seek Bar (always LTR with tabular times on left/right) -->
+            <div class="osd-seek-row" dir="ltr">
+              <span id="player-time-current" class="osd-time-num osd-time-start">00:00</span>
+              <div id="player-seekbar" class="osd-seekbar focusable" tabindex="-1" role="slider" aria-label="Seek">
+                <div class="seekbar-track">
+                  <div id="seekbar-buffered" class="seekbar-buffered"></div>
+                  <div id="seekbar-fill" class="seekbar-fill"></div>
+                  <div id="seekbar-thumb" class="seekbar-thumb"></div>
+                </div>
+              </div>
+              <span id="player-time-total" class="osd-time-num osd-time-end">00:00</span>
+            </div>
+
+            <!-- Row 2: Well-Spaced TV Action Bar -->
+            <div class="osd-bar-row">
+              <!-- Primary Playback Group (Centered) -->
+              <div class="osd-transport" dir="ltr">
+                <button id="btn-player-rw" class="osd-circle-btn focusable" tabindex="-1" aria-label="Rewind 10s">
+                  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12.5 5V1.5L7 6l5.5 4.5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4.5c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="12.3" y="15.4" text-anchor="middle" font-size="6.8" font-weight="800" fill="currentColor" font-family="sans-serif">10</text></svg>
+                </button>
+                <button id="btn-player-playpause" class="osd-circle-btn osd-play-primary focusable" tabindex="-1" aria-label="Play or Pause">
+                  <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+                </button>
+                <button id="btn-player-ff" class="osd-circle-btn focusable" tabindex="-1" aria-label="Forward 10s">
+                  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M11.5 5V1.5L17 6l-5.5 4.5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/><text x="11.7" y="15.4" text-anchor="middle" font-size="6.8" font-weight="800" fill="currentColor" font-family="sans-serif">10</text></svg>
+                </button>
+                <button id="btn-player-next" class="osd-circle-btn focusable hidden" tabindex="-1" aria-label="Next Episode">
+                  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z"/></svg>
+                </button>
+              </div>
+
+              <!-- Secondary Media Options Group (Side Pills) -->
+              <div class="osd-tools">
+                <button id="btn-player-episodes" class="osd-pill-btn focusable hidden" tabindex="-1">
+                  <svg class="pill-svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4zm12 0v5l5-2.5L16 16z"/></svg>
+                  <span id="lbl-player-episodes" class="pill-label">الحلقات</span>
+                </button>
+                <button id="btn-player-subtitles" class="osd-pill-btn focusable" tabindex="-1">
+                  <svg class="pill-svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-9 9H9.5v-.5h-2v3h2V15H11v1c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1v1zm7 0h-1.5v-.5h-2v3h2V15H18v1c0 .55-.45 1-1 1h-3c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1v1z"/></svg>
+                  <span id="lbl-player-subtitles" class="pill-label">الترجمة</span>
+                  <span id="badge-player-subtitles" class="pill-badge">إيقاف</span>
+                </button>
+                <button id="btn-player-quality" class="osd-pill-btn focusable" tabindex="-1">
+                  <svg class="pill-svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+                  <span id="lbl-player-quality" class="pill-label">الجودة</span>
+                  <span id="badge-player-quality" class="pill-badge">HD</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Modern Side Drawer (Subtitles / Quality / Episodes) -->
+        <aside id="player-drawer" class="player-drawer hidden" aria-label="Player Options">
+          <div class="pdrawer-head">
+            <h3 id="drawer-title" class="pdrawer-title"></h3>
+            <button id="btn-drawer-close" class="pdrawer-close focusable" tabindex="-1" aria-label="Close">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+          </div>
+          <div id="drawer-list" class="pdrawer-list"></div>
+        </aside>
+      </section>
+
+      <!-- Toast -->
+      <div id="tv-toast" class="ctv-toast hidden" role="status" aria-live="polite"></div>
+
+    </div>
+  </div>
+
+  <script src="webOSTVjs/webOSTV.js"></script>
+  <script src="js/polyfills.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/cache.js"></script>
+  <script src="js/demo-data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/subtitles.js"></script>
+  <script src="js/spatial-nav.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

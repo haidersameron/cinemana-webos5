@@ -1,0 +1,14 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
+
+# Logs & temp files
+*.log
+*.tmp
+node_modules/
+dist/*-full-source.md
+dist/*.zip
